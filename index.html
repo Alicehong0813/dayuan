@@ -271,10 +271,7 @@
         <option value="">請選擇施作單位</option>
         <option value="儀電">儀電</option>
         <option value="維修">維修</option>
-        <option value="操作A班">操作A班</option>
-        <option value="操作B班">操作B班</option>
-        <option value="操作C班">操作C班</option>
-        <option value="操作D班">操作D班</option>
+        <option value="操作">操作</option>
       </select>
     </div>
     <div class="field">
@@ -784,7 +781,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 /*  把下面引號中的網址，換成你在 Google Apps Script          */
 /*  部署後拿到的網址（以 /exec 結尾）。                       */
 /*  留空字串則不送雲端，只輸出 PDF。                          */
-var CLOUD_URL = "";
+var CLOUD_URL = "https://script.google.com/macros/s/AKfycbznIWZGTXhdJF5bOsMzzS7RiGbmRNXJWIpApBxfVrqVsx8abb_X8rFK4QcZZbtsx_H2/exec";
 /* ========================================================= */
 
 /* 蒐集工作項目：回傳「大類：內容」字串陣列 */
@@ -882,10 +879,7 @@ function updatePageTitle(){
 var UNIT_PEOPLE={
   '儀電':['鄭培林','王志豪','朱致明','蔡昆川','陳均維','陳正軒','林冠銘','翁志吉','王宏文','張君愷','林培勛'],
   '維修':['陳重璋','劉政彥','潘崇成','尤英傑','丁聰偉','王鐘得','蕭士鈜','蔡泓原','郭育呈','林煒整'],
-  '操作A班':['王宏泰','沈榮寶','林凱文','莊傑翔','黃建倫','謝宗展','張富豪'],
-  '操作B班':['楊萬莊','蔡明書','黃冠傑','吳尚安','陳明輝','陳育昇','陳廷睿','黃威智'],
-  '操作C班':['賴瑋銘','陳鳴志','林宗德','張家維','林仁傑','黃寶實','張簡瑞騏','吳俊輝'],
-  '操作D班':['黃朝敏','陳世軒','簡維良','陳家煒','鄭暐騰','葉尚琪','李坤泰']
+  '操作':['蔡汶佑']
 };
 var FIXED_NAMES=[];
 
