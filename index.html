@@ -1132,7 +1132,8 @@ function confirmExport(){
     left-=ph;
     while(left>0){ pos-=ph; pdf.addPage(); pdf.addImage(imgData,'JPEG',0,pos,pw,imgH); left-=ph; }
     var dateStr=rocForFile(document.getElementById('dateInput').value).replace(/[\/\\:*?"<>|]/g,'');
-    var fileName='大源維修團隊工作日誌_'+dateStr+'.pdf';
+    var unitStr=document.getElementById('unitInput').value.trim().replace(/[\/\\:*?"<>|]/g,'');
+    var fileName='大源維修團隊工作日誌_'+(unitStr?unitStr+'_':'')+dateStr+'.pdf';
     var blob=pdf.output('blob');
 
     // 資料送雲端（若已設定 CLOUD_URL）
@@ -1146,7 +1147,7 @@ function confirmExport(){
     var file=null;
     try{ file=new File([blob],fileName,{type:'application/pdf'}); }catch(e){ file=null; }
 
-    if(file && navigator.canShare && navigator.canShare({files:[file]})){
+    if(isMobileDevice() && file && navigator.canShare && navigator.canShare({files:[file]})){
       navigator.share({files:[file],title:fileName})
         .then(done)
         .catch(function(){ fallbackDownload(blob,fileName); done(); });
@@ -1158,6 +1159,15 @@ function confirmExport(){
     alert('轉出時發生問題，請再試一次。');
     goBtn.textContent='確定轉出'; goBtn.disabled=false;
   }
+}
+
+/* 手機（iPhone / iPad / Android）才跳分享視窗；電腦直接下載 PDF */
+function isMobileDevice(){
+  var ua=navigator.userAgent||'';
+  if(/Android|iPhone|iPad|iPod/i.test(ua)) return true;
+  // iPadOS 會偽裝成 Mac，用觸控點判斷
+  if(/Macintosh/.test(ua) && navigator.maxTouchPoints>1) return true;
+  return false;
 }
 
 function fallbackDownload(blob,fileName){
