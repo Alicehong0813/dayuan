@@ -209,6 +209,15 @@
   #sheet .pgrid-cell img{width:100%;display:block;max-height:300px;object-fit:contain;background:#fff;padding:6px;}
   #sheet .pgrid-cell[colspan] img{max-height:360px;object-fit:contain;}
   #sheet .pgrid-empty{background:#fff;}
+  /* 每頁固定 A4，照片 2×2 四格 */
+  #sheet .page{width:794px;height:1123px;padding:40px 46px;box-sizing:border-box;display:flex;flex-direction:column;background:#fff;overflow:hidden;}
+  #sheet .page table{flex-shrink:0;}
+  #sheet .p4{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;border:1px solid #000;border-top:none;}
+  #sheet .p4-cell{display:flex;flex-direction:column;min-height:0;border-top:1px solid #000;}
+  #sheet .p4-cell:nth-child(odd){border-right:1px solid #000;}
+  #sheet .p4-cap{flex-shrink:0;min-height:36px;font-size:14px;font-weight:600;text-align:center;padding:8px 10px;border-bottom:1px solid #000;background:#fafafa;line-height:1.4;word-break:break-word;}
+  #sheet .p4-img{flex:1;min-height:0;margin:8px;background-repeat:no-repeat;background-position:center;background-size:contain;}
+  #sheet .note-row{flex-shrink:0;}
   #sheet .items p{margin:0 0 6px;}
   #sheet .items p:last-child{margin:0;}
 
@@ -229,6 +238,7 @@
     padding:14px;overflow-y:auto;background:#f0f3f7;flex:1;
     -webkit-overflow-scrolling:touch;
   }
+  .pv-body img+img{margin-top:12px;}
   .pv-body img{
     width:100%;display:block;border:1px solid var(--line);
     border-radius:6px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08);
@@ -344,7 +354,7 @@
   <div class="pv-backdrop"></div>
   <div class="pv-box">
     <div class="pv-head">請初審內容，確認無誤再轉出</div>
-    <div class="pv-body"><img id="pvImg" alt="日誌預覽"></div>
+    <div class="pv-body" id="pvPages"></div>
     <div class="pv-foot">
       <button class="pv-back" id="pvBack" type="button">返回修改</button>
       <button class="pv-go" id="pvGo" type="button">確定轉出</button>
@@ -1050,38 +1060,47 @@ function buildSheet(){
 
   var itemsHtml = items.length ? '' : '<p>—</p>';
   for(var k=0;k<items.length;k++){ itemsHtml += '<p>'+(k+1)+'. '+escapeHtml(items[k])+'</p>'; }
-
-  var photoRows='';
-  if(photos.length){
-    var cells='';
-    for(var j=0;j<photos.length;j++){
-      var capHtml = photos[j].caption.trim()
-        ? '<div class="pcap">'+escapeHtml(photos[j].caption)+'</div>'
-        : '';
-      var isLast = (j===photos.length-1);
-      var isLoneInRow = isLast && (j%2===0); // 這一列只有這一張
-      var colspan = isLoneInRow ? ' colspan="2"' : '';
-      cells += '<td class="pgrid-cell"'+colspan+'>'+capHtml+'<img src="'+photos[j].src+'"></td>';
-      if(j%2===1 || isLast){ photoRows += '<tr>'+cells+'</tr>'; cells=''; }
-    }
-    photoRows = '<tr><td class="photo-wrap"><table class="pgrid">'+photoRows+'</table></td></tr>';
-  }
-
   var peopleStr = people.length ? people.map(escapeHtml).join('、') : '—';
-  var sheet=document.getElementById('sheet');
-    sheet.innerHTML =
-    '<div class="doc">'+
-      '<h2><span class="cohdr">大源股份有限公司</span><br>大源維修團隊工作日誌</h2>'+
+
+  /* 每頁 4 格，不足 4 張留空；沒有照片也保留一頁 4 格 */
+  function grid4(list){
+    var h='<div class="p4">';
+    for(var i=0;i<4;i++){
+      var p=list[i];
+      if(p){
+        h+='<div class="p4-cell"><div class="p4-cap">'+escapeHtml(p.caption.trim())+'</div>'+
+           '<div class="p4-img" style="background-image:url('+p.src+')"></div></div>';
+      }else{
+        h+='<div class="p4-cell"><div class="p4-cap"></div><div class="p4-img"></div></div>';
+      }
+    }
+    return h+'</div>';
+  }
+  var groups=[];
+  for(var g=0;g<photos.length;g+=4){ groups.push(photos.slice(g,g+4)); }
+  if(!groups.length) groups.push([]);
+
+  var hdr='<h2><span class="cohdr">大源股份有限公司</span><br>大源維修團隊工作日誌';
+  var html=
+    '<div class="page">'+hdr+'</h2>'+
       '<table>'+
         '<tr><td>施作單位：'+escapeHtml(unit)+'</td></tr>'+
         '<tr><td>工作日期：'+escapeHtml(date)+'　　出勤人數：'+escapeHtml(String(count))+' 人</td></tr>'+
         '<tr><td>出勤人員：'+peopleStr+'</td></tr>'+
         '<tr><td class="items"><b>工作項目：</b>'+itemsHtml+'</td></tr>'+
-        '<tr><td class="th">工作照片</td></tr>'+
-        (photoRows||'<tr><td class="photo-cell">—</td></tr>')+
-        (note?'<tr><td><b>備註：</b>'+escapeHtml(note)+'</td></tr>':'')+
+        '<tr><td class="th">工作照片'+(groups.length>1?'（第 1 頁，共 '+groups.length+' 頁）':'')+'</td></tr>'+
       '</table>'+
+      grid4(groups[0])+
+      '<table class="note-row"><tr><td style="border-top:none;"><b>備註：</b>'+(note?escapeHtml(note):'')+'</td></tr></table>'+
     '</div>';
+  for(var pi=1;pi<groups.length;pi++){
+    html+='<div class="page">'+hdr+'（照片續）</h2>'+
+      '<table><tr><td class="th">工作照片（第 '+(pi+1)+' 頁，共 '+groups.length+' 頁）</td></tr></table>'+
+      grid4(groups[pi])+
+    '</div>';
+  }
+  var sheet=document.getElementById('sheet');
+  sheet.innerHTML=html;
   return sheet;
 }
 
@@ -1095,10 +1114,21 @@ function exportPDF(){
   btn.textContent='產生中…'; btn.disabled=true;
   var sheet=buildSheet();
   setTimeout(function(){
-    html2canvas(sheet,{scale:2,useCORS:true,backgroundColor:'#fff'}).then(function(canvas){
-      // 先產生預覽，讓使用者初審
-      window._logCanvas = canvas;
-      document.getElementById('pvImg').src = canvas.toDataURL('image/jpeg',0.9);
+    var pages=sheet.querySelectorAll('.page');
+    var canvases=[];
+    var chain=Promise.resolve();
+    Array.prototype.forEach.call(pages,function(pg){
+      chain=chain.then(function(){
+        return html2canvas(pg,{scale:2,useCORS:true,backgroundColor:'#fff',width:794,height:1123}).then(function(c){ canvases.push(c); });
+      });
+    });
+    chain.then(function(){
+      window._logCanvases = canvases;
+      var box=document.getElementById('pvPages'); box.innerHTML='';
+      canvases.forEach(function(c){
+        var im=document.createElement('img'); im.alt='日誌預覽'; im.src=c.toDataURL('image/jpeg',0.9); box.appendChild(im);
+      });
+      box.scrollTop=0;
       document.getElementById('previewModal').style.display='block';
       document.body.style.overflow='hidden';
       btn.textContent='輸出 PDF'; btn.disabled=false;
@@ -1117,20 +1147,18 @@ function closePreview(){
 
 // 按「確定轉出」：用預覽用的畫面產生 PDF、送雲端、跳分享
 function confirmExport(){
-  var canvas = window._logCanvas;
-  if(!canvas){ closePreview(); return; }
+  var canvases = window._logCanvases;
+  if(!canvases || !canvases.length){ closePreview(); return; }
   var goBtn=document.getElementById('pvGo');
   goBtn.textContent='轉出中…'; goBtn.disabled=true;
   try{
     var jsPDF=window.jspdf.jsPDF;
     var pdf=new jsPDF('p','mm','a4');
     var pw=210, ph=297;
-    var imgH=canvas.height*pw/canvas.width;
-    var imgData=canvas.toDataURL('image/jpeg',0.9);
-    var pos=0, left=imgH;
-    pdf.addImage(imgData,'JPEG',0,pos,pw,imgH);
-    left-=ph;
-    while(left>0){ pos-=ph; pdf.addPage(); pdf.addImage(imgData,'JPEG',0,pos,pw,imgH); left-=ph; }
+    for(var ci=0;ci<canvases.length;ci++){
+      if(ci>0) pdf.addPage();
+      pdf.addImage(canvases[ci].toDataURL('image/jpeg',0.9),'JPEG',0,0,pw,ph);
+    }
     var dateStr=rocForFile(document.getElementById('dateInput').value).replace(/[\/\\:*?"<>|]/g,'');
     var unitStr=document.getElementById('unitInput').value.trim().replace(/[\/\\:*?"<>|]/g,'');
     var fileName='大源維修團隊工作日誌_'+(unitStr?unitStr+'_':'')+dateStr+'.pdf';
