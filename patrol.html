@@ -259,6 +259,7 @@
   }
   .pv-go:active{background:#d8901f;}
   .section-band{margin:26px 0 14px;padding:12px 16px;background:var(--steel-dark);color:#fff;border-radius:12px;font-size:18px;font-weight:900;letter-spacing:2px;border-left:6px solid var(--amber);}
+  .ms-group{font-size:12.5px;font-weight:800;color:var(--steel);letter-spacing:1px;padding:8px 10px 2px;}
   .btn-move{background:#eef4fb !important;color:#2d5a8c !important;border-color:#cfdcea !important;}
   .wi-block{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;background:#fafbfc;}
   .wi-block .item-row{margin-bottom:10px;}
@@ -289,18 +290,10 @@
   <div class="card">
     <div class="card-title">基本資訊</div>
     <div class="field">
-      <label>施作單位</label>
-      <select id="unitInput">
-        <option value="">請選擇施作單位</option>
-        <option value="環安組">環安組</option>
-        <option value="清潔組">清潔組</option>
-      </select>
-    </div>
-    <div class="field">
       <label>出勤人員</label>
       <div class="ms-wrap">
         <button type="button" id="msTrigger" class="ms-trigger">
-          <span id="msTriggerText">請先選擇施作單位</span>
+          <span id="msTriggerText">點此選擇人員</span>
           <span class="ms-caret">▾</span>
         </button>
         <div id="msPanel" class="ms-panel" style="display:none;">
@@ -313,7 +306,7 @@
         </div>
       </div>
       <div class="chips" id="peopleChips"></div>
-      <div class="hint">選好施作單位後自動列出該單位人員，勾選後按「確定」帶入，人數自動計算。</div>
+      <div class="hint">勾選出勤人員（以「單位-姓名」顯示，可加「其他」），按「確定」帶入，人數自動計算。</div>
     </div>
     <div class="row field">
       <div class="col-date">
@@ -895,11 +888,16 @@ function setToday(){
 /* ---- 出勤人員 ---- */
 function getPeople(){ return people.slice(); }
 function unitValue(){ return $('unitInput') ? $('unitInput').value : ''; }
+/* 不分施作單位：列出所有人員，以「單位-姓名」呈現 */
 function buildUnitOptions(){
-  FIXED_NAMES = (CFG.units[unitValue()]||[]).slice();
+  FIXED_NAMES=[];
   var html='';
-  FIXED_NAMES.forEach(function(n){
-    html+='<label class="ms-opt"><input type="checkbox" class="ms-cb" value="'+escapeHtml(n)+'"> '+escapeHtml(n)+'</label>';
+  Object.keys(CFG.units).forEach(function(u){
+    html+='<div class="ms-group">'+escapeHtml(u)+'</div>';
+    CFG.units[u].forEach(function(n){
+      var v=u+'-'+n; FIXED_NAMES.push(v);
+      html+='<label class="ms-opt"><input type="checkbox" class="ms-cb" value="'+escapeHtml(v)+'"> '+escapeHtml(v)+'</label>';
+    });
   });
   $('msOpts').innerHTML = html || '<div class="hint" style="padding:10px 6px;margin:0;">請先在上方選擇施作單位，這裡就會列出該單位人員。</div>';
 }
@@ -924,7 +922,7 @@ function renderPeople(){
     var html='';
     for(var i=0;i<people.length;i++) html+='<span class="chip">'+escapeHtml(people[i])+'<span data-rm="'+i+'">×</span></span>';
     $('peopleChips').innerHTML=html;
-    $('msTriggerText').textContent = people.length ? ('已選 '+people.length+' 位（點此修改）') : (unitValue() ? '點此選擇人員' : '請先選擇施作單位');
+    $('msTriggerText').textContent = people.length ? ('已選 '+people.length+' 位（點此修改）') : '點此選擇人員';
   }
   $('countInput').value = getPeople().length || '';
 }
@@ -1005,7 +1003,6 @@ function itemTexts(sk){ return SECS[sk].items.map(function(it){return it.text.tr
 function clearAll(){
   if(!confirm('確定要清空所有內容嗎？')) return;
   people=[];
-  $('unitInput').value=''; buildUnitOptions();
   ['noteInput','jxInspector','jxReply','jxNote'].forEach(function(id){ $(id).value=''; });
   renderPeople();
   resetItems('hs'); resetItems('jx'); setToday();
@@ -1058,7 +1055,6 @@ function buildSheet(){
   var date=escapeHtml(toRocDate($('dateInput').value)||'—');
   var html=
     sectionPages(CFG.title,
-      '<tr><td>施作單位：'+escapeHtml(unitValue()||'—')+'</td></tr>'+
       '<tr><td>'+CFG.dateLabel+'：'+date+'　　出勤人數：'+(people.length||'—')+' 人</td></tr>'+
       '<tr><td>出勤人員：'+(people.length?people.map(escapeHtml).join('、'):'—')+'</td></tr>',
       'hs', [['備註',$('noteInput').value.trim()]])+
@@ -1125,7 +1121,6 @@ document.addEventListener('click',function(){ toggleMsPanel(false); });
 $('peopleChips').addEventListener('click',function(e){
   var rm=e.target.getAttribute('data-rm'); if(rm!==null){ people.splice(parseInt(rm,10),1); renderPeople(); }
 });
-$('unitInput').addEventListener('change',function(){ people=[]; buildUnitOptions(); renderPeople(); toggleMsPanel(true); });
 
 Object.keys(CFG.sections).forEach(function(sk){
   var listId=CFG.sections[sk].listId;
